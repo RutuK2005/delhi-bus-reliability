@@ -112,8 +112,10 @@ from 7.9% at 07:00 to around 15% in the late afternoon and evening (14.8% at 16:
 at 19:00). This fits how bunching works: small delays compound as the day goes on, and nothing in
 the data looks like they get corrected.
 
-**The worst stop-hours** are all in the evening. Route 534 down at stops 49 to 51 around
-21:00 has about 23 to 24% of headways bunched, and stop 15 at 20:00 is at 23.7%.
+**The worst stop-hours** are all in the evening. The top one is stop 56, the last stop of
+route 534 down, at 21:00 (27.6%), but that's partly a terminal effect since buses wait there.
+Just before it, stops 49 to 51 around 21:00 have about 23 to 24% of headways bunched, and
+stop 15 at 20:00 is at 23.7%.
 
 **ETA model vs baselines** on the held-out month 3 (31 days, 938,947 predictions; the
 bus-ahead feature was available for 95.7% of them):
