@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delhi Bus Pulse</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root { --fg: #1d2330; --muted: #667085; --line: #e4e7ec; --bg: #f7f8fa; --card: #fff;
+          --blue: #3b6ea5; --red: #d62728; --grey: #98a2b3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         color: var(--fg); background: var(--bg); }
+  header { padding: 18px 24px 8px; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { display: grid; gap: 16px; padding: 16px 24px 32px;
+         grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+            padding: 14px 16px; min-width: 0; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { margin: 0 0 8px; font-size: 15px; }
+  .note { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  #map { height: 360px; border-radius: 6px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  select, button { font: inherit; padding: 4px 8px; }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 48px; }
+  .key span { display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+              margin: 0 4px 0 12px; vertical-align: middle; }
+  .chart-box { position: relative; height: 300px; }
+  .chart-box.tall { height: 440px; }
+  @media (max-width: 520px) { main { padding: 12px; grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Delhi Bus Pulse</h1>
+  <p>Bus bunching, headway reliability and arrival-time prediction for Delhi buses.</p>
+</header>
+<main>
+  <section class="wide">
+    <h2>Replay a service day</h2>
+    <p class="note">Each line is one bus moving up the stop sequence over time. Parallel,
+      evenly spaced lines are good service. Lines that merge are bunched buses
+      (red = headway under 25% of the usual for that stop and hour).</p>
+    <div class="controls">
+      <select id="route"><option>534</option><option>425</option></select>
+      <select id="direction"><option>up</option><option>down</option></select>
+      <select id="day"></select>
+      <button id="play">Play</button>
+      <select id="speed">
+        <option value="30">30x</option><option value="120" selected>120x</option>
+        <option value="480">480x</option>
+      </select>
+      <span class="clock" id="clock">--:--</span>
+      <span class="key"><span style="background:#1d2330"></span>bus now
+        <span style="background:var(--red)"></span>bunched arrival</span>
+    </div>
+    <div class="chart-box tall"><canvas id="replay"></canvas></div>
+  </section>
+
+  <section class="wide">
+    <h2>Per route and direction</h2>
+    <p class="note">Expected wait assumes you turn up at a random time. With bunching it is
+      much longer than half the average gap.</p>
+    <table id="summary"></table>
+  </section>
+
+  <section>
+    <h2>Bunching by hour</h2>
+    <div class="chart-box"><canvas id="hourly"></canvas></div>
+  </section>
+  <section>
+    <h2>Headway distribution</h2>
+    <div class="chart-box"><canvas id="headways"></canvas></div>
+  </section>
+  <section>
+    <h2>ETA error by horizon</h2>
+    <p class="note" id="eta-note">Held-out month, mean absolute error in minutes.</p>
+    <div class="chart-box"><canvas id="eta"></canvas></div>
+  </section>
+  <section class="wide">
+    <h2>Live buses</h2>
+    <p class="note" id="live-note">Loading...</p>
+    <div id="map"></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const getJSON = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
+const hhmm = (s) => `${String(Math.floor(s / 3600) % 24).padStart(2, "0")}:${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}`;
+const COLORS = { "534": "#3b6ea5", "425": "#e08214" };
+
+async function loadSummary() {
+  const rows = await getJSON("/api/summary");
+  const head = ["route", "direction", "headways", "median gap (min)", "bunched %", "long gap %",
+                "wait if even (min)", "expected wait (min)"];
+  const keys = ["route", "direction", "headways", "median_headway_min", "bunched_pct",
+                "long_gap_pct", "wait_if_even_min", "expected_wait_min"];
+  $("summary").innerHTML = `<tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>` +
+    rows.map((r) => `<tr>${keys.map((k) => `<td>${r[k].toLocaleString()}</td>`).join("")}</tr>`).join("");
+}
+
+async function loadHourly() {
+  const rows = (await getJSON("/api/bunching-by-hour")).filter((r) => r.headways >= 100);
+  const hours = [...new Set(rows.map((r) => r.hour))].sort((a, b) => a - b);
+  const datasets = Object.keys(COLORS).map((route) => ({
+    label: `route ${route}`, borderColor: COLORS[route], backgroundColor: COLORS[route],
+    data: hours.map((h) => (rows.find((r) => r.route === route && r.hour === h) || {}).bunched_pct ?? null),
+  }));
+  new Chart($("hourly"), { type: "line", data: { labels: hours.map((h) => `${h}:00`), datasets },
+    options: { maintainAspectRatio: false, scales: { y: { title: { display: true, text: "% of headways bunched" }, beginAtZero: true } } } });
+}
+
+async function loadHeadways() {
+  const datasets = [];
+  let labels = [];
+  for (const route of Object.keys(COLORS)) {
+    const h = await getJSON(`/api/headway-histogram?route=${route}`);
+    const total = h.counts.reduce((a, b) => a + b, 0);
+    labels = h.edges.slice(0, -1).map((e) => `${e}`);
+    datasets.push({ label: `route ${route}`, backgroundColor: COLORS[route],
+                    data: h.counts.map((c) => (100 * c / total).toFixed(2)) });
+  }
+  new Chart($("headways"), { type: "bar", data: { labels, datasets },
+    options: { maintainAspectRatio: false, scales: {
+      x: { title: { display: true, text: "headway (minutes, 2 min bins, last bin = 58+)" } },
+      y: { title: { display: true, text: "% of headways" } } } } });
+}
+
+async function loadEta() {
+  let m;
+  try { m = await getJSON("/api/eta-metrics"); } catch { $("eta-note").textContent = "No model yet. Run busp train-eta."; return; }
+  const methods = ["historical_median", "bus_ahead", "model"];
+  const colors = ["#98a2b3", "#e08214", "#3b6ea5"];
+  const horizons = ["1-5", "6-15", "16+", "all"];
+  const datasets = methods.map((name, i) => ({ label: name.replace("_", " "), backgroundColor: colors[i],
+    data: horizons.map((h) => m.metrics.find((r) => r.method === name && r.horizon === h).mae_min) }));
+  $("eta-note").textContent = `Held-out month (${m.info.test_days} days, ${m.info.test_rows.toLocaleString()} predictions). Mean absolute error in minutes.`;
+  new Chart($("eta"), { type: "bar", data: { labels: horizons.map((h) => h === "all" ? "all" : `${h} stops`), datasets },
+    options: { maintainAspectRatio: false, scales: { y: { title: { display: true, text: "MAE (min)" }, beginAtZero: true } } } });
+}
+
+// ---- replay ---------------------------------------------------------------
+let R = null, bunchedKeys = new Set(), cursor = 0, timer = null;
+const replayChart = new Chart($("replay"), {
+  type: "scatter", data: { datasets: [] },
+  options: { animation: false, maintainAspectRatio: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: (c) => `${hhmm(c.parsed.x)}  stop ${c.parsed.y}` } } },
+    scales: {
+      x: { type: "linear", ticks: { callback: (v) => hhmm(v) },
+           afterBuildTicks: (axis) => {  // ticks on the half hour, not wherever the window starts
+             axis.ticks = [];
+             for (let v = Math.ceil(axis.min / 1800) * 1800; v <= axis.max; v += 1800) axis.ticks.push({ value: v });
+           } },
+      y: { title: { display: true, text: "stop number" }, min: 0, ticks: { stepSize: 10 } } } },
+});
+
+function drawReplay() {
+  const lo = cursor - 3 * 3600;
+  const lines = R.trips.map((t) => ({
+    data: t.points.filter((p) => p[0] <= cursor && p[0] >= lo - 1800).map((p) => ({ x: p[0], y: p[1] })),
+    showLine: true, borderColor: "rgba(59,110,165,0.75)", borderWidth: 1.2, pointRadius: 0,
+  }));
+  const heads = [], headColors = [];
+  for (const t of R.trips) {
+    const pts = t.points, first = pts[0][0], last = pts[pts.length - 1][0];
+    if (cursor < first || cursor > last) continue;
+    const p = pts.filter((q) => q[0] <= cursor).pop();
+    heads.push({ x: p[0], y: p[1] });
+    headColors.push(bunchedKeys.has(`${t.trip_id}|${p[1]}`) ? "#d62728" : "#1d2330");
+  }
+  const bunched = R.bunched.filter((b) => b.arrived_at <= cursor && b.arrived_at >= lo)
+    .map((b) => ({ x: b.arrived_at, y: b.stop_seq }));
+  replayChart.data.datasets = [...lines,
+    { data: bunched, pointRadius: 3, backgroundColor: "#d62728", borderWidth: 0 },
+    { data: heads, pointRadius: 5, backgroundColor: headColors, borderWidth: 0 }];
+  replayChart.options.scales.x.min = lo;
+  replayChart.options.scales.x.max = cursor + 600;
+  replayChart.options.scales.y.max = Math.ceil((R.max_seq + 1) / 10) * 10;
+  replayChart.update();
+  $("clock").textContent = hhmm(cursor);
+}
+
+async function loadReplay(day) {
+  const q = new URLSearchParams({ route: $("route").value, direction: $("direction").value });
+  if (day) q.set("day", day);
+  R = await getJSON(`/api/replay?${q}`);
+  bunchedKeys = new Set(R.bunched.map((b) => `${b.trip_id}|${b.stop_seq}`));
+  $("day").value = R.service_day;
+  cursor = 8 * 3600;
+  drawReplay();
+}
+
+async function loadDays() {
+  const days = await getJSON(`/api/days?route=${$("route").value}`);
+  $("day").innerHTML = days.map((d) => `<option value="${d}">month ${Math.floor(d / 100)} day ${d % 100}</option>`).join("");
+}
+
+function togglePlay() {
+  if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; return; }
+  $("play").textContent = "Pause";
+  timer = setInterval(() => {
+    cursor += Number($("speed").value) / 10;  // 10 frames per second
+    if (cursor > 23 * 3600) cursor = 5 * 3600;
+    drawReplay();
+  }, 100);
+}
+
+$("play").onclick = togglePlay;
+$("day").onchange = () => loadReplay($("day").value);
+$("direction").onchange = () => loadReplay($("day").value);
+$("route").onchange = async () => { await loadDays(); loadReplay(); };
+
+// ---- live map ---------------------------------------------------------------
+const map = L.map("map").setView([28.6139, 77.209], 11);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  { maxZoom: 18, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+const liveLayer = L.layerGroup().addTo(map);
+const STATUS = { bunched: "#d62728", normal: "#3b6ea5", unknown: "#98a2b3" };
+
+async function loadLive() {
+  const d = await getJSON("/api/live");
+  liveLayer.clearLayers();
+  if (!d.available) { $("live-note").textContent = d.message; return; }
+  const n = { bunched: 0, normal: 0, unknown: 0 };
+  for (const v of d.vehicles) {
+    n[v.status]++;
+    L.circleMarker([v.lat, v.lon], { radius: 4, color: STATUS[v.status], fillOpacity: 0.9, weight: 1 })
+      .bindTooltip(`${v.vehicle_id} route ${v.route_id ?? "?"} (${v.status})`).addTo(liveLayer);
+  }
+  $("live-note").textContent = `${d.vehicles.length} buses at ${new Date(d.fetched_at * 1000).toLocaleTimeString()}: ` +
+    `${n.bunched} bunched, ${n.normal} normal, ${n.unknown} not yet matched to stops. Source: Delhi Open Transit Data.`;
+}
+
+loadSummary(); loadHourly(); loadHeadways(); loadEta();
+loadDays().then(() => loadReplay());
+loadLive(); setInterval(loadLive, 30000);
+</script>
+</body>
+</html>
