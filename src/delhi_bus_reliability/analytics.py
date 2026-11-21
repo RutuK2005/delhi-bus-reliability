@@ -171,11 +171,7 @@ def typical_day(hw: pd.DataFrame, route: str, direction: str, start_h: int, end_
 def string_diagram_data(
     events: pd.DataFrame, hw: pd.DataFrame, route: str, direction: str, service_day: int
 ) -> dict:
-    """Time-vs-stop lines for every trip on one route/direction/day, plus bunched arrivals.
-
-    In this "string diagram" each bus is a line climbing through the stops. Evenly spaced
-    parallel lines = good service; lines that converge and run together = bunching.
-    """
+    """Time-vs-stop lines for every trip on one route/direction/day, plus bunched arrivals."""
     sel = (
         (events["route"] == route)
         & (events["direction"] == direction)

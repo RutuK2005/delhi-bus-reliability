@@ -2,7 +2,7 @@
 
 Each position is compared only with the stops of its own trip (from static GTFS). If the
 nearest one is within the radius, the bus is "at" that stop; the first such position per
-stop is the arrival. Positions between stops are simply not events.
+stop is the arrival. Positions between stops are dropped.
 """
 
 from __future__ import annotations
