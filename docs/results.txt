@@ -1,0 +1,97 @@
+Output of a full run on the IIIT-Delhi dataset (Windows, Python 3.14, 2026-11-21).
+
+$ busrel fetch-history
+cleaning: {'input': 924375, 'duplicates': 0, 'impossible_time_or_seq': 0, 'out_of_order': 0, 'short_trips': 1273, 'output': 923102}
+923,102 events, 21,127 trips, 92 service days -> data\processed\events.parquet
+
+$ busrel analyze
+
+Per route and direction
+route direction  headways  median_headway_min  bunched_pct  long_gap_pct  wait_if_even_min  expected_wait_min
+  425      down     93645                27.3         11.2          19.1              18.0               32.9
+  425        up     83922                27.4         10.8          19.0              18.0               31.5
+  534      down    362875                 8.6         13.6          22.3               5.9               11.9
+  534        up    365267                 8.3         13.5          22.9               5.9               12.3
+
+Bunching by hour
+route  hour  headways  bunched_pct  long_gap_pct  median_headway_min
+  425     5       894          3.2           1.0                23.2
+  425     6      7668          9.8           5.3                31.0
+  425     7     13095          7.9          15.9                25.7
+  425     8     15798          9.2          18.5                21.5
+  425     9     14516          8.6          17.6                21.8
+  425    10     14556         10.1          18.3                23.2
+  425    11     12684          9.5          17.5                24.1
+  425    12     10244         10.6          17.2                28.9
+  425    13      9693         10.8          16.8                35.0
+  425    14     10865         12.0          20.7                31.3
+  425    15     11084         12.2          21.5                28.8
+  425    16     11318         14.8          22.2                28.3
+  425    17     10124         13.0          23.0                30.2
+  425    18      9829         10.8          24.1                30.3
+  425    19      8996         14.9          22.9                34.3
+  425    20      9702         13.9          23.8                31.0
+  425    21      6501         13.5          21.1                37.0
+  534     5      5791          9.4          19.4                10.0
+  534     6     27721         10.7          19.9                 8.2
+  534     7     48697          9.9          18.7                 8.1
+  534     8     59977         11.7          19.3                 7.7
+  534     9     56284         12.1          20.5                 7.8
+  534    10     54178         12.6          21.8                 8.1
+  534    11     51122         13.0          22.1                 8.5
+  534    12     48259         13.5          21.8                 9.0
+  534    13     49294         14.1          23.3                 8.7
+  534    14     51112         14.8          23.3                 8.1
+  534    15     51038         13.9          23.4                 8.0
+  534    16     48648         13.5          23.9                 8.2
+  534    17     46309         13.3          24.5                 8.4
+  534    18     39794         15.9          25.0                 9.5
+  534    19     34717         17.0          25.7                 9.9
+  534    20     31443         17.4          27.3                 9.5
+  534    21     23745         18.7          26.3                 9.4
+
+Worst 10 stop-hours for bunching
+route direction  stop_seq  hour  headways  bunched_pct  median_headway_min
+  534      down        56    21       152         27.6                20.2
+  534      down        49    21       547         23.8                 5.8
+  534      down        15    20       472         23.7                 6.8
+  534      down        50    21       552         23.4                 6.0
+  534      down        51    21       552         23.0                 6.1
+  425      down        10    19       131         22.9                38.3
+  425      down        11    19       105         22.9                48.5
+  425      down        23    19       101         22.8                32.2
+  534      down        56    20       172         22.7                20.4
+  425      down        24    19        93         22.6                33.3
+
+Least predictable 10 segments
+route direction  from_seq  to_seq  trips  median_s  p90_s   p95_s  buffer_index
+  534      down        54      55   6463      30.0  860.0 1059.00         34.30
+  425      down        39      40   2132      80.0  310.0  604.50          6.56
+  425      down        38      39   2153      40.0  139.6  230.00          4.75
+  425      down        32      33   2491      30.0   70.0  145.00          3.83
+  534      down        19      20   6902     200.0  600.0  843.85          3.22
+  425      down        37      38   2314     160.0  420.0  658.05          3.11
+  425        up         6       7   2337      90.0  270.0  361.20          3.01
+  425      down         6       7   2326      80.0  182.5  300.00          2.75
+  425      down        10      11   2076     135.5  368.0  496.25          2.66
+  534        up        25      26   7018     170.0  430.0  570.00          2.35
+
+$ busrel train-eta
+{'train_rows': 1500000, 'test_rows': 938947, 'train_days': 61, 'test_days': 31, 'bus_ahead_coverage': 0.957}
+
+ETA error by horizon (minutes)
+           method horizon   rows  mae_min  p90_min
+historical_median     1-5 451937     1.25     2.83
+historical_median    6-15 254498     3.22     7.83
+historical_median     16+ 232512     7.38    17.78
+historical_median     all 938947     3.30     8.95
+        bus_ahead     1-5 451937     1.26     2.77
+        bus_ahead    6-15 254498     2.93     6.67
+        bus_ahead     16+ 232512     6.61    15.22
+        bus_ahead     all 938947     3.04     7.82
+            model     1-5 451937     1.06     2.30
+            model    6-15 254498     2.48     5.58
+            model     16+ 232512     5.07    11.48
+            model     all 938947     2.44     6.13
+
+saved to models/eta_model.joblib
