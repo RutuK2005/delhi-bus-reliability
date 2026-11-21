@@ -130,5 +130,5 @@ def load_events(path: Path | None = None) -> pd.DataFrame:
     """Read the processed event table, with a helpful error if it isn't built yet."""
     path = path or config.events_path()
     if not path.exists():
-        raise FileNotFoundError(f"{path} not found. Run `busp fetch-history` first.")
+        raise FileNotFoundError(f"{path} not found. Run `busrel fetch-history` first.")
     return pd.read_parquet(path)

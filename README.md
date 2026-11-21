@@ -1,6 +1,6 @@
-# delhi-bus-pulse
+# delhi-bus-reliability
 
-[![CI](https://github.com/RutuK2005/delhi-bus-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/RutuK2005/delhi-bus-pulse/actions/workflows/ci.yml)
+[![CI](https://github.com/RutuK2005/delhi-bus-reliability/actions/workflows/ci.yml/badge.svg)](https://github.com/RutuK2005/delhi-bus-reliability/actions/workflows/ci.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
@@ -22,7 +22,7 @@ Each line above is one bus on route 534 going up the route over a morning. Evenl
 parallel lines would be good service. Red dots are arrivals that came less than a quarter
 of the usual headway after the previous bus. You can see pairs of buses glued together for
 25+ stops (07:10 to 07:50, and again after 10:00), with empty stretches around them. This is a
-normal day, not a cherry-picked one: `busp plot` picks the day with the median bunching
+normal day, not a cherry-picked one: `busrel plot` picks the day with the median bunching
 rate for that time window.
 
 ## How it works
@@ -47,7 +47,7 @@ Everything after that doesn't care where the data came from.
   midnight, fragments under 5 stops).
 - **Live poller** fetches the VehiclePositions protobuf every 30 s (never faster than 20 s),
   with timeouts and retry with backoff, and appends each poll to Parquet partitioned by
-  date. `busp snap` then matches each position to the nearest stop on its trip (haversine,
+  date. `busrel snap` then matches each position to the nearest stop on its trip (haversine,
   60 m radius) and keeps the first position at each stop as the arrival.
 - **Headways** are computed with a DuckDB window function (`LAG` over each stop's arrivals).
   A headway is **bunched** if it's under 25% of the median headway for that stop and hour
@@ -69,11 +69,11 @@ python -m venv .venv
 .venv\Scripts\activate            # Windows; on Linux/macOS: source .venv/bin/activate
 pip install -e ".[dev]"
 
-busp fetch-history                # downloads ~19 MB into data/, writes data/processed/events.parquet
-busp analyze --route 534          # bunching tables in the terminal
-busp plot                         # regenerates docs/string_diagram.png
-busp train-eta                    # trains on months 1-2, tests on month 3, saves to models/
-busp serve                        # dashboard at http://127.0.0.1:8000
+busrel fetch-history                # downloads ~19 MB into data/, writes data/processed/events.parquet
+busrel analyze --route 534          # bunching tables in the terminal
+busrel plot                         # regenerates docs/string_diagram.png
+busrel train-eta                    # trains on months 1-2, tests on month 3, saves to models/
+busrel serve                        # dashboard at http://127.0.0.1:8000
 ```
 
 For live data, get a free key from https://otd.delhi.gov.in and download the static GTFS
@@ -81,12 +81,12 @@ zip from https://otd.delhi.gov.in/data/static/:
 
 ```bash
 export OTD_API_KEY=your-key       # Windows: set OTD_API_KEY=your-key
-busp poll --interval 30           # Ctrl+C to stop
-busp snap path/to/GTFS.zip        # positions -> stop-arrival events
-busp serve
+busrel poll --interval 30           # Ctrl+C to stop
+busrel snap path/to/GTFS.zip        # positions -> stop-arrival events
+busrel serve
 ```
 
-Without a key, `busp poll` just tells you how to get one; everything else still works.
+Without a key, `busrel poll` just tells you how to get one; everything else still works.
 Tests and lint: `pytest` and `ruff check .` (the tests use small synthetic data and never
 touch the network).
 
@@ -158,7 +158,7 @@ minutes.
 
 - Historical data: the IIIT-Delhi bus dataset from https://bus-data.github.io, described in
   "Benchmark Dataset for Timetable Optimization of Bus Routes in the City of New Delhi"
-  (arXiv:1910.08903). It isn't included in this repo; `busp fetch-history` downloads it.
+  (arXiv:1910.08903). It isn't included in this repo; `busrel fetch-history` downloads it.
 - Live and static GTFS data: Delhi Open Transit Data, https://otd.delhi.gov.in. The project
   only stores vehicle positions (vehicle id, trip, location, time). Nothing about passengers
   is in the feed or stored here.

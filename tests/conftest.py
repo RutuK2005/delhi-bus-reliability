@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 from google.transit import gtfs_realtime_pb2
 
-from delhi_bus_pulse.events import COLUMNS
+from delhi_bus_reliability.events import COLUMNS
 
 
 def make_events(

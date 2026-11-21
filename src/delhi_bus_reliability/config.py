@@ -30,13 +30,13 @@ TIMEZONE = "Asia/Kolkata"
 
 
 def data_dir() -> Path:
-    """Root data folder (gitignored). Override with BUSP_DATA_DIR."""
-    return Path(os.environ.get("BUSP_DATA_DIR", "data"))
+    """Root data folder (gitignored). Override with BUSREL_DATA_DIR."""
+    return Path(os.environ.get("BUSREL_DATA_DIR", "data"))
 
 
 def models_dir() -> Path:
-    """Folder for trained models and their metrics. Override with BUSP_MODELS_DIR."""
-    return Path(os.environ.get("BUSP_MODELS_DIR", "models"))
+    """Folder for trained models and their metrics. Override with BUSREL_MODELS_DIR."""
+    return Path(os.environ.get("BUSREL_MODELS_DIR", "models"))
 
 
 def events_path() -> Path:

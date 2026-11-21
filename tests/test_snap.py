@@ -4,8 +4,8 @@ import pandas as pd
 import pytest
 from conftest import BASE_TS, STOP_STEP, stop_latlon
 
-from delhi_bus_pulse.gtfs_static import read_gtfs, trip_stops
-from delhi_bus_pulse.snap import haversine_m, positions_to_events
+from delhi_bus_reliability.gtfs_static import read_gtfs, trip_stops
+from delhi_bus_reliability.snap import haversine_m, positions_to_events
 
 
 def test_haversine():

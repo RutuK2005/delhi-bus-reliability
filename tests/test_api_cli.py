@@ -2,16 +2,16 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from delhi_bus_pulse import config
-from delhi_bus_pulse.api import create_app
-from delhi_bus_pulse.cli import app as cli_app
-from delhi_bus_pulse.history import save_events
+from delhi_bus_reliability import config
+from delhi_bus_reliability.api import create_app
+from delhi_bus_reliability.cli import app as cli_app
+from delhi_bus_reliability.history import save_events
 
 
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch, events):
-    monkeypatch.setenv("BUSP_DATA_DIR", str(tmp_path / "data"))
-    monkeypatch.setenv("BUSP_MODELS_DIR", str(tmp_path / "models"))
+    monkeypatch.setenv("BUSREL_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("BUSREL_MODELS_DIR", str(tmp_path / "models"))
     save_events(events, config.events_path())
     return tmp_path
 

@@ -3,7 +3,7 @@ import pytest
 import requests
 from conftest import BASE_TS, make_feed
 
-from delhi_bus_pulse import live
+from delhi_bus_reliability import live
 
 VEHICLES = [
     {"vehicle_id": "DL1PC1", "trip_id": "T1", "lat": 28.63, "lon": 77.22, "timestamp": BASE_TS},

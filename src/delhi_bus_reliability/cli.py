@@ -1,4 +1,4 @@
-"""Command line entry point: ``busp <command>``."""
+"""Command line entry point: ``busrel <command>``."""
 
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ def snap(
 
     positions = read_positions()
     if positions.empty:
-        typer.secho("No positions yet. Run `busp poll` first.", fg="red")
+        typer.secho("No positions yet. Run `busrel poll` first.", fg="red")
         raise typer.Exit(1)
     events, stats = positions_to_events(positions, trip_stops(read_gtfs(gtfs)), radius)
     history.save_events(events, config.live_events_path())

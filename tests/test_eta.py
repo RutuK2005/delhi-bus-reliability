@@ -1,6 +1,6 @@
 import joblib
 
-from delhi_bus_pulse import eta
+from delhi_bus_reliability import eta
 
 
 def test_build_samples_targets(events):

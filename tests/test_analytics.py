@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from delhi_bus_pulse import analytics
+from delhi_bus_reliability import analytics
 
 
 def test_headways_and_bunching(events):

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from delhi_bus_pulse import history
+from delhi_bus_reliability import history
 
 
 def _sheet(rows: list[tuple]) -> pd.DataFrame:

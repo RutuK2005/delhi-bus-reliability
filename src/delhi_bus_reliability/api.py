@@ -38,7 +38,7 @@ class Store:
 
     def require_history(self) -> None:
         if self.events.empty:
-            raise HTTPException(404, "No historical data yet. Run `busp fetch-history`.")
+            raise HTTPException(404, "No historical data yet. Run `busrel fetch-history`.")
 
 
 def live_vehicles() -> dict:
@@ -48,7 +48,7 @@ def live_vehicles() -> dict:
         return {
             "available": False,
             "vehicles": [],
-            "message": "No live data. Set OTD_API_KEY and run `busp poll`.",
+            "message": "No live data. Set OTD_API_KEY and run `busrel poll`.",
         }
     pos = pos.assign(status="unknown")
     ev_path = config.live_events_path()
@@ -72,7 +72,7 @@ def live_vehicles() -> dict:
 
 def create_app() -> FastAPI:
     """Build the app. Data paths come from :mod:`config` (env vars), read at request time."""
-    app = FastAPI(title="delhi-bus-pulse")
+    app = FastAPI(title="Delhi Bus Reliability")
     store = Store()
 
     @app.get("/", include_in_schema=False)
@@ -114,13 +114,13 @@ def create_app() -> FastAPI:
     def eta_metrics() -> dict:
         path = config.models_dir() / "eta_metrics.json"
         if not path.exists():
-            raise HTTPException(404, "No model yet. Run `busp train-eta`.")
+            raise HTTPException(404, "No model yet. Run `busrel train-eta`.")
         return json.loads(path.read_text())
 
     @app.get("/api/eta")
     def eta(route: str, direction: str, from_seq: int, to_seq: int, hour: int) -> dict:
         if store.eta_bundle is None:
-            raise HTTPException(404, "No model yet. Run `busp train-eta`.")
+            raise HTTPException(404, "No model yet. Run `busrel train-eta`.")
         if to_seq <= from_seq:
             raise HTTPException(422, "to_seq must be after from_seq")
         secs = predict_eta(store.eta_bundle, route, direction, from_seq, to_seq, hour)

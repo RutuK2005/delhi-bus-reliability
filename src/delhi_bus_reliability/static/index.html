@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delhi Bus Pulse</title>
+<title>Delhi Bus Reliability</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -39,7 +39,7 @@
 </head>
 <body>
 <header>
-  <h1>Delhi Bus Pulse</h1>
+  <h1>Delhi Bus Reliability</h1>
   <p>Bus bunching, headway reliability and arrival-time prediction for Delhi buses.</p>
 </header>
 <main>
@@ -136,7 +136,7 @@ async function loadHeadways() {
 
 async function loadEta() {
   let m;
-  try { m = await getJSON("/api/eta-metrics"); } catch { $("eta-note").textContent = "No model yet. Run busp train-eta."; return; }
+  try { m = await getJSON("/api/eta-metrics"); } catch { $("eta-note").textContent = "No model yet. Run busrel train-eta."; return; }
   const methods = ["historical_median", "bus_ahead", "model"];
   const colors = ["#98a2b3", "#e08214", "#3b6ea5"];
   const horizons = ["1-5", "6-15", "16+", "all"];

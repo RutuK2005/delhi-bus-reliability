@@ -3,7 +3,7 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "delhi-bus-pulse"
+name = "delhi-bus-reliability"
 version = "0.1.0"
 description = "Bus bunching detection, reliability metrics and ETA prediction for Delhi buses"
 readme = "README.md"
@@ -31,13 +31,13 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.5", "httpx>=0.27"]
 
 [project.scripts]
-busp = "delhi_bus_pulse.cli:app"
+busrel = "delhi_bus_reliability.cli:app"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-delhi_bus_pulse = ["static/*.html"]
+delhi_bus_reliability = ["static/*.html"]
 
 [tool.ruff]
 line-length = 100

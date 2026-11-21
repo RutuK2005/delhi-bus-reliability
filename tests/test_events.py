@@ -1,6 +1,6 @@
 import pandas as pd
 
-from delhi_bus_pulse.events import COLUMNS, clean_events
+from delhi_bus_reliability.events import COLUMNS, clean_events
 
 
 def _trip(times, trip="t1", seqs=None, vehicle="DL 1"):
